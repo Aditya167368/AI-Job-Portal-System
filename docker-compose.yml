@@ -1,0 +1,42 @@
+name: ai-coding-interview-assistant
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: ai-interview-mongo
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    image: ai-coding-assistant/backend:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai-interview-backend
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/ai_interview_assistant
+      JWT_SECRET: ${JWT_SECRET:-AICodingInterviewAssistantSuperSecretKey2026Production32Bytes}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8090:8080"
+
+  frontend:
+    image: ai-coding-assistant/frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ai-interview-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo_data:
